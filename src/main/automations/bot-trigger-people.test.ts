@@ -4,10 +4,18 @@ import {
   assertCloudTakesTriggers,
   CI_FINISHED_TRIGGERS_UNSUPPORTED,
   EXCEPT_TRIGGERS_UNSUPPORTED,
+  PROJECT_TRIGGERS_UNSUPPORTED,
   withTriggerPeople
 } from './bot-trigger-people'
 
-const ALL = { own: true, github2: true, workflows: true, ciFinished: true, except: true }
+const ALL = {
+  own: true,
+  github2: true,
+  workflows: true,
+  ciFinished: true,
+  except: true,
+  project: true
+}
 
 describe('assertCloudTakesTriggers: github.ci_finished', () => {
   const subject = 'stablyai/orca#482'
@@ -72,5 +80,24 @@ describe('except=', () => {
       exceptFrom: [ci],
       names: { [sam]: 'Sam', [ci]: 'ci' }
     })
+  })
+})
+
+describe('project=', () => {
+  const inWeb: AutomationEventTrigger = {
+    id: 'r1',
+    source: 'linear',
+    event: 'mentioned',
+    project: ['linear:org-1:project:p-web']
+  }
+
+  it('is refused by an Orca Cloud without triggers.project, which would start on every project', () => {
+    expect(() => assertCloudTakesTriggers({ ...ALL, project: false }, [inWeb])).toThrow(
+      PROJECT_TRIGGERS_UNSUPPORTED
+    )
+    expect(() =>
+      assertCloudTakesTriggers({ ...ALL, project: false }, [inWeb], [inWeb])
+    ).not.toThrow()
+    expect(() => assertCloudTakesTriggers(ALL, [inWeb])).not.toThrow()
   })
 })
